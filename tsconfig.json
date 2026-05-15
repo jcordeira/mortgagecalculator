@@ -1,0 +1,22 @@
+$ErrorActionPreference = "Stop"
+
+$nodeVersion = "v22.15.0"
+$nodeFolder = "node-$nodeVersion-win-x64"
+$toolsDir = Join-Path (Get-Location) ".tools"
+$nodeDir = Join-Path $toolsDir $nodeFolder
+$npx = Join-Path $nodeDir "npx.cmd"
+$cacheDir = Join-Path $toolsDir "npm-cache"
+
+if (!(Test-Path $npx)) {
+  throw "Portable Node was not found. Run scripts/deploy-vercel.ps1 first."
+}
+
+New-Item -ItemType Directory -Force $cacheDir | Out-Null
+$env:NPM_CONFIG_CACHE = $cacheDir
+$env:NPM_CONFIG_FUND = "false"
+$env:NPM_CONFIG_AUDIT = "false"
+
+& $npx --yes vercel@53.0.1 deploy --prod --yes --scope joseph-cordeiras-projects-20180740
+if ($LASTEXITCODE -ne 0) {
+  exit $LASTEXITCODE
+}

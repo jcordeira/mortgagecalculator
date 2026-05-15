@@ -1,0 +1,45 @@
+param(
+  [Parameter(Mandatory = $true)]
+  [string]$SupabaseUrl,
+
+  [Parameter(Mandatory = $true)]
+  [string]$SupabaseAnonKey,
+
+  [Parameter(Mandatory = $true)]
+  [string]$SiteUrl
+)
+
+$ErrorActionPreference = "Stop"
+if (Get-Variable -Name PSNativeCommandUseErrorActionPreference -ErrorAction SilentlyContinue) {
+  $PSNativeCommandUseErrorActionPreference = $false
+}
+
+$toolsDir = Join-Path (Get-Location) ".tools"
+$node = Join-Path $toolsDir "node-v22.15.0-win-x64\node.exe"
+$vercel = Join-Path $toolsDir "vercel-cli\node_modules\vercel\dist\index.js"
+$scope = "joseph-cordeiras-projects-20180740"
+
+if (!(Test-Path $vercel)) {
+  throw "Vercel CLI was not found. Run scripts/install-vercel-cli.ps1 first."
+}
+
+function Set-VercelEnv {
+  param(
+    [Parameter(Mandatory = $true)]
+    [string]$Name,
+
+    [Parameter(Mandatory = $true)]
+    [string]$Value
+  )
+
+  & $node $vercel env rm $Name production --yes --scope $scope *> $null
+
+  $Value | & $node $vercel env add $Name production --scope $scope
+  if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+  }
+}
+
+Set-VercelEnv -Name "NEXT_PUBLIC_SUPABASE_URL" -Value $SupabaseUrl
+Set-VercelEnv -Name "NEXT_PUBLIC_SUPABASE_ANON_KEY" -Value $SupabaseAnonKey
+Set-VercelEnv -Name "NEXT_PUBLIC_SITE_URL" -Value $SiteUrl
